@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/daoudi/Documents/python_app/gestion-emplois-backend/test_pdf_gen.py", line 36, in <module>
+    url = pdf_service.generate_timetable_pdf(
+        field_name="Genie Logiciel",
+    ...<2 lines>...
+        base_path=os.path.join(os.getcwd(), "app", "static") # Mocking base path structure to some extent
+    )
+  File "/home/daoudi/Documents/python_app/gestion-emplois-backend/app/services/pdf_service.py", line 32, in generate_timetable_pdf
+    elements.append(Paragraph("École Nationale Supérieure de l'Intelligence Artificielle<br/>et Sciences des Données - Taroudant", school_style))
+    ^^^^^^^^
+NameError: name 'elements' is not defined
+Starting PDF Generation Test...
+Failed: name 'elements' is not defined
