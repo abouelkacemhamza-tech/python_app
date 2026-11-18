@@ -43,11 +43,15 @@ def generate_timetable(
         # I changed from Gemini to Groq 
         generated_response = groq_service.generate_timetable(data)
         raw_seances = generated_response.get("seances", [])
+        if not raw_seances:
+            raise RuntimeError("Groq returned no timetable sessions")
         
         # Step 3: Transform Data (ID-based & Display-based)
         transformed_data = timetable_transformation_service.transform_for_frontend(raw_seances, data)
         
         return transformed_data
+    except RuntimeError as re:
+        raise HTTPException(status_code=502, detail=str(re))
     except ValueError as ve:
         raise HTTPException(status_code=500, detail=str(ve))
     except Exception as e:

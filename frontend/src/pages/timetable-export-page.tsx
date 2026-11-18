@@ -18,6 +18,15 @@ type DaySchedule = {
     };
 };
 
+type ScheduleItem = {
+    day: string;
+    start_time: string;
+    course: string;
+    professor: string;
+    room: string;
+    type?: string;
+};
+
 const TIME_SLOTS = [
     { label: "8H30 - 10H15", value: "08:30" },
     { label: "10H30 - 12H15", value: "10:30" },
@@ -60,7 +69,7 @@ export default function TimetableExportPage() {
         });
 
         // Populate slots
-        data.schedule.forEach((item: any) => {
+        data.schedule.forEach((item: ScheduleItem) => {
             const mappedDay = DAY_MAPPING[item.day];
             if (!mappedDay) return;
 
@@ -72,7 +81,7 @@ export default function TimetableExportPage() {
 
             scheduleMap[mappedDay].slots[startTime].push({
                 title: item.course,
-                type: item.type,
+                type: item.type || "",
                 professor: item.professor,
                 room: item.room
             });
@@ -145,13 +154,13 @@ export default function TimetableExportPage() {
                         <tbody>
                             {tableData.map((dayData, dayIdx) => (
                                 <tr key={dayIdx}>
-                                    <td className="border-2 border-black font-bold text-center bg-white w-10 vertical-text py-1">
+                                    <td className="border-2 border-black font-bold text-center text-black bg-white w-10 vertical-text py-1">
                                         <div className="rotate-180 [writing-mode:vertical-lr]">{dayData.day}</div>
                                     </td>
                                     {TIME_SLOTS.map((slot, slotIdx) => {
                                         const sessions = dayData.slots[slot.value] || [];
                                         return (
-                                            <td key={slotIdx} className="border-2 border-black py-1.5 align-top bg-neutral-50/20">
+                                            <td key={slotIdx} className="border-2 border-black py-1.5 align-top text-black bg-neutral-50/20">
                                                 {sessions.length > 0 ? (
                                                     <div className="flex flex-col h-full divide-y-2 divide-black min-h-[45px]">
                                                         {sessions.map((session, sIdx) => (

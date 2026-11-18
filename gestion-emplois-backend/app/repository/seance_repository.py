@@ -3,7 +3,7 @@ from app.models.seance import Seance
 from typing import List, Dict, Any
 
 class SeanceRepository:
-    def bulk_create(self, db: Session, grouped_seances: List[Dict[str, Any]]) -> List[Seance]:
+    def bulk_create(self, db: Session, grouped_seances: List[Dict[str, Any]], user_id: int) -> List[Seance]:
         """
         Takes a list of grouped seances (by field), flattens them, and inserts into DB.
         grouped_seances structure:
@@ -21,13 +21,19 @@ class SeanceRepository:
             schedule = group.get("schedule", [])
             semester = group.get("semester") # Extract semester from group
             field_id = group.get("field_id")
+            if field_id is not None:
+                db.query(Seance).filter(
+                    Seance.user_id == user_id,
+                    Seance.field_id == field_id,
+                    Seance.semester == semester,
+                ).delete(synchronize_session=False)
             
             for s in schedule:
                 db_obj = Seance(
                     day=s['day'],
                     start_time=s['start_time'],
                     end_time=s['end_time'],
-                    user_id=s['user_id'],
+                    user_id=user_id,
                     field_id=field_id, # Use group field_id
                     professor_id=s['professor_id'],
                     course_id=s['course_id'],

@@ -40,7 +40,7 @@ export default function SecurityTab() {
       new: data.new_password,
     });
     try {
-      const response = await changePassword({
+      await changePassword({
         old_password: data.current_password,
         new_password: data.new_password,
       });

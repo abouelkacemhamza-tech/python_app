@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import List
+import os
 
 from app.api.deps import get_db, get_current_user_id
 from app.schemas.time_table import TimeTableCreate, TimeTableUpdate, TimeTableRead
@@ -16,6 +18,26 @@ def create_time_table(time_table_in: TimeTableCreate, db: Session = Depends(get_
 def get_time_tables(db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):
     all_time_tables = time_table_service.get_all(db)
     return [item for item in all_time_tables if item.user_id == user_id]
+
+@router.get("/{id}/download")
+def download_time_table(
+    id: int,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    time_table = time_table_service.get_by_id(db, id)
+    if not time_table:
+        raise HTTPException(status_code=404, detail="Timetable not found")
+    if time_table.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    filename = os.path.basename(time_table.url or "")
+    static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "timetables")
+    filepath = os.path.join(static_dir, filename)
+    if not filename or not os.path.isfile(filepath):
+        raise HTTPException(status_code=404, detail="PDF not found")
+
+    return FileResponse(filepath, media_type="application/pdf", filename=filename)
 
 @router.get("/{id}", response_model=TimeTableRead)
 def get_time_table(id: int, db: Session = Depends(get_db), user_id: int = Depends(get_current_user_id)):

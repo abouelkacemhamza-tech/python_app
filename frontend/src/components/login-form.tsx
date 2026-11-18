@@ -20,7 +20,7 @@ import logo from "@/assets/logo2.png";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import {getUser, login, type LoginData} from "@/api/auth";
+import { login, type LoginData} from "@/api/auth";
 import { useAuth } from "@/context/Authcontext";
 import { NavLink } from "react-router-dom";
 
@@ -52,7 +52,6 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       const response = await login(payload);
       setAuthToken(response.token);
       console.log("Login successful:", response);
-      const res = await getUser();
       
     } catch (error) {
       console.error("Login failed:", error);

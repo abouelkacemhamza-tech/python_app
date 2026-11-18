@@ -7,6 +7,7 @@ from app.services.time_table_service import time_table_service
 from app.services.timetable_transformation_service import timetable_transformation_service
 from app.services.data_retrieval_service import data_retrieval_service
 from app.schemas.time_table import TimeTableCreate
+from app.models.time_table import TimeTable
 from typing import List, Dict, Any
 import os
 
@@ -28,7 +29,7 @@ def bulk_create_seances(
         if not grouped_seances:
              raise HTTPException(status_code=400, detail="No seances provided")
              
-        created_seances = seance_repository.bulk_create(db, grouped_seances)
+        created_seances = seance_repository.bulk_create(db, grouped_seances, user_id)
         
         static_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static")
         created_timetables_count = 0
@@ -56,6 +57,11 @@ def bulk_create_seances(
                 field=field_name,
                 url=pdf_url
             )
+            db.query(TimeTable).filter(
+                TimeTable.user_id == user_id,
+                TimeTable.field == field_name,
+                TimeTable.semester == tt_create.semester,
+            ).delete(synchronize_session=False)
             time_table_service.create(db, tt_create, user_id)
             created_timetables_count += 1
 

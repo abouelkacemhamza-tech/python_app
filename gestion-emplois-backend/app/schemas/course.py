@@ -9,6 +9,7 @@ class CourseBase(BaseModel):
 class CourseCreate(CourseBase):
     professor_ids : list[int] = []
     field_ids : list[int] = []
+    semester : str | None = None
     td_hours : int
     tp_hours : int
     cours_hours : int
@@ -26,6 +27,7 @@ class CourseUpdate(BaseModel):
     name : str | None = None
     professor_ids : list[int] | None = None
     field_ids : list[int] | None = None
+    semester : str | None = None
     td_hours : int | None = None
     tp_hours : int | None = None
     cours_hours : int | None = None

@@ -26,16 +26,11 @@ const roomSchema = z.object({
 });
 
 export default function RoomsPage() {
-  const { changeBreadCrumb } = useOutletContext<any>();
+  const { changeBreadCrumb } = useOutletContext<{ changeBreadCrumb: (title: string) => void }>();
   const [rooms, setRooms] = useState<RoomRead[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<RoomRead | undefined>(undefined);
   const [roomToDelete, setRoomToDelete] = useState<RoomRead | null>(null);
-
-  useEffect(() => {
-    changeBreadCrumb("Rooms");
-    fetchRooms();
-  }, [changeBreadCrumb]);
 
   const fetchRooms = async () => {
     try {
@@ -45,6 +40,17 @@ export default function RoomsPage() {
       console.error("Failed to fetch rooms:", error);
     }
   };
+
+  useEffect(() => {
+    changeBreadCrumb("Rooms");
+    void getRooms()
+      .then((data) => {
+        setRooms(data);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch rooms:", error);
+      });
+  }, [changeBreadCrumb]);
 
   const handleAdd = () => {
     setEditingRoom(undefined);

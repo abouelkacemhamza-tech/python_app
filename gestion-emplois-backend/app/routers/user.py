@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from requests import Session
+from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, get_db
 from app.schemas.user import UserUpdate, UserBase, UserApi
 from app.models.user import User

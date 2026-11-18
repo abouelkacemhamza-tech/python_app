@@ -31,18 +31,12 @@ const courseSchema = z.object({
 });
 
 export default function CoursesPage() {
-  const { changeBreadCrumb } = useOutletContext<any>();
+  const { changeBreadCrumb } = useOutletContext<{ changeBreadCrumb: (title: string) => void }>();
   const [courses, setCourses] = useState<CourseRead[]>([]);
   const [professors, setProfessors] = useState<ProfessorRead[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<CourseRead | undefined>(undefined);
   const [courseToDelete, setCourseToDelete] = useState<CourseRead | null>(null);
-
-  useEffect(() => {
-    changeBreadCrumb("Courses");
-    fetchCourses();
-    fetchProfessors();
-  }, [changeBreadCrumb]);
 
   const fetchCourses = async () => {
     try {
@@ -53,14 +47,17 @@ export default function CoursesPage() {
     }
   };
 
-  const fetchProfessors = async () => {
-    try {
-      const data = await getProfessors();
-      setProfessors(data);
-    } catch (error) {
-      console.error("Failed to fetch professors:", error);
-    }
-  };
+  useEffect(() => {
+    changeBreadCrumb("Courses");
+    void Promise.all([getCourses(), getProfessors()])
+      .then(([coursesData, professorsData]) => {
+        setCourses(coursesData);
+        setProfessors(professorsData);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch courses page data:", error);
+      });
+  }, [changeBreadCrumb]);
 
   const handleAdd = () => {
     setEditingCourse(undefined);
@@ -76,7 +73,7 @@ export default function CoursesPage() {
       tp_hours: course.enrollments.find(e => e.type_id === 3)?.nbr_hours || 0,
       cours_hours: course.enrollments.find(e => e.type_id === 1)?.nbr_hours || 0,
     }
-    setEditingCourse(formValues as any);
+    setEditingCourse(formValues);
     setIsModalOpen(true);
   };
 

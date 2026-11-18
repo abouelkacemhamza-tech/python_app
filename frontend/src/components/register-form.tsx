@@ -20,8 +20,7 @@ import logo from "@/assets/logo2.png";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { getUser, login, registerUser, type LoginData, type RegisterData } from "@/api/auth";
-import { useAuth } from "@/context/Authcontext";
+import { registerUser, type RegisterData } from "@/api/auth";
 import { NavLink, useNavigate } from "react-router-dom";
 
 const registerSchema = z
@@ -54,7 +53,6 @@ export function RegisterForm({
     mode: "onChange",
   });
 
-  const { setAuthToken } = useAuth();
   const navigate = useNavigate();
 
   const onSubmit = async (data: RegisterData) => {

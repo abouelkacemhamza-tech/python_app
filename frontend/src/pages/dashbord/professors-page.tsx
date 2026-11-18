@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { useAuth } from "@/context/Authcontext";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { z } from "zod";
@@ -41,8 +40,7 @@ const professorSchema = z.object({
 });
 
 export default function ProfessorsPage() {
-  const { user } = useAuth();
-  const { changeBreadCrumb } = useOutletContext<any>();
+  const { changeBreadCrumb } = useOutletContext<{ changeBreadCrumb: (title: string) => void }>();
   const [professors, setProfessors] = useState<ProfessorReadWithRelations[]>([]);
   const [courses, setCourses] = useState<CourseRead[]>([]); // State for courses
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -50,12 +48,6 @@ export default function ProfessorsPage() {
     ProfessorRead | undefined
   >(undefined);
   const [professorToDelete, setProfessorToDelete] = useState<ProfessorReadWithRelations | null>(null);
-
-  useEffect(() => {
-    changeBreadCrumb("Professors");
-    fetchProfessors();
-    fetchCourses(); // Fetch courses on mount
-  }, [changeBreadCrumb]);
 
   const fetchProfessors = async () => {
     try {
@@ -66,14 +58,17 @@ export default function ProfessorsPage() {
     }
   };
 
-  const fetchCourses = async () => {
-    try {
-      const data = await getCourses();
-      setCourses(data);
-    } catch (error) {
-      console.error("Failed to fetch courses:", error);
-    }
-  };
+  useEffect(() => {
+    changeBreadCrumb("Professors");
+    void Promise.all([getProfessors(), getCourses()])
+      .then(([professorsData, coursesData]) => {
+        setProfessors(professorsData);
+        setCourses(coursesData);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch professors page data:", error);
+      });
+  }, [changeBreadCrumb]);
 
   const handleAdd = () => {
     setEditingProfessor(undefined);
@@ -86,7 +81,7 @@ export default function ProfessorsPage() {
       ...p,
       course_ids: p.courses ? p.courses.map(c => c.id) : []
     }
-    setEditingProfessor(formValues as any);
+    setEditingProfessor(formValues);
     setIsModalOpen(true);
   };
 
@@ -117,11 +112,12 @@ export default function ProfessorsPage() {
       }
       fetchProfessors();
       setIsModalOpen(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Failed to save professor:", error);
-      if (error.response?.data) {
-        console.error("Server validation details:", error.response.data);
-        alert(`Failed to save: ${JSON.stringify(error.response.data.detail || error.response.data)}`);
+      const responseData = (error as { response?: { data?: { detail?: unknown } } }).response?.data;
+      if (responseData) {
+        console.error("Server validation details:", responseData);
+        alert(`Failed to save: ${JSON.stringify(responseData.detail || responseData)}`);
       } else {
         alert("Failed to save professor. Check console for details.");
       }

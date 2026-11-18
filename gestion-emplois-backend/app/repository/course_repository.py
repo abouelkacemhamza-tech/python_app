@@ -4,6 +4,7 @@ from app.models.course import Course
 from app.models.professor import Professor
 from app.models.field import Field 
 from app.models.enrollment import Enrollment
+from app.models.course_field import CourseField
 from app.schemas.course import CourseCreate, CourseUpdate
 
 
@@ -30,9 +31,9 @@ class CourseRepository:
         # 2. Create enrollments for TD, TP, and Cours
         # The type IDs are: 1=TD, 2=TP, 3=Cours
         enrollments_data = [
-            {"type_id": 1, "hour_val": obj_in.td_hours},     
-            {"type_id": 2, "hour_val": obj_in.tp_hours},     
-            {"type_id": 3, "hour_val": obj_in.cours_hours},  
+            {"type_id": 2, "hour_val": obj_in.td_hours},
+            {"type_id": 3, "hour_val": obj_in.tp_hours},
+            {"type_id": 1, "hour_val": obj_in.cours_hours},
         ]
         
         for enroll_data in enrollments_data:
@@ -43,6 +44,14 @@ class CourseRepository:
                 nbr_hours=enroll_data["hour_val"]
             )
             db.add(enrollment)
+
+        if obj_in.field_ids:
+            for field_id in obj_in.field_ids:
+                db.add(CourseField(
+                    course_id=db_obj.id,
+                    field_id=field_id,
+                    semester=obj_in.semester,
+                ))
         
         db.commit()
         db.refresh(db_obj)
@@ -78,15 +87,28 @@ class CourseRepository:
             else:
                 fields = db.query(Field).filter(Field.id.in_(field_ids)).all()
                 db_obj.fields = fields
+
+        semester = data.pop("semester", None)
+        update_data = obj_in.model_dump(exclude_unset=True)
+        if "field_ids" in update_data or semester is not None:
+            field_ids = update_data.get("field_ids")
+            if field_ids is not None:
+                db.query(CourseField).filter(CourseField.course_id == course_id).delete(synchronize_session=False)
+                for field_id in field_ids:
+                    db.add(CourseField(
+                        course_id=course_id,
+                        field_id=field_id,
+                        semester=semester,
+                    ))
                 
         # 3. Handle enrollment hours updates
         hours_updates = {}
         if "td_hours" in data:
-            hours_updates[1] = data.pop("td_hours")     
+            hours_updates[2] = data.pop("td_hours")
         if "tp_hours" in data:
-            hours_updates[2] = data.pop("tp_hours")     
+            hours_updates[3] = data.pop("tp_hours")
         if "cours_hours" in data:
-            hours_updates[3] = data.pop("cours_hours")  
+            hours_updates[1] = data.pop("cours_hours")
         
         # Update or Create enrollments if hours are provided
         for type_id, hour_val in hours_updates.items():

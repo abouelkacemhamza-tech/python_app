@@ -13,12 +13,10 @@ app = FastAPI()
 
 app.add_middleware(AuthMiddleware)
 
-from fastapi.staticfiles import StaticFiles
 import os
 static_path = os.path.join(os.path.dirname(__file__), "static")
 if not os.path.exists(static_path):
     os.makedirs(static_path)
-app.mount("/static", StaticFiles(directory=static_path), name="static")
 
 app.add_middleware(
     CORSMiddleware,
@@ -38,7 +36,6 @@ app.include_router(course_router, prefix="/api")
 from app.routers.generation_routes import router as generation_router
 from app.routers.seance_routes import router as seance_router
 
-app.include_router(user_router, prefix="/api")
 app.include_router(room_router, prefix="/api")
 app.include_router(generation_router, prefix="/api")
 app.include_router(seance_router, prefix="/api")

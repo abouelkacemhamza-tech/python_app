@@ -28,18 +28,12 @@ const fieldSchema = z.object({
 });
 
 export default function FieldsPage() {
-  const { changeBreadCrumb } = useOutletContext<any>();
+  const { changeBreadCrumb } = useOutletContext<{ changeBreadCrumb: (title: string) => void }>();
   const [fields, setFields] = useState<FieldRead[]>([]);
   const [courses, setCourses] = useState<CourseRead[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingField, setEditingField] = useState<FieldRead | undefined>(undefined);
   const [fieldToDelete, setFieldToDelete] = useState<FieldRead | null>(null);
-
-  useEffect(() => {
-    changeBreadCrumb("Fields");
-    fetchFields();
-    fetchCourses();
-  }, [changeBreadCrumb]);
 
   const fetchFields = async () => {
     try {
@@ -50,14 +44,17 @@ export default function FieldsPage() {
     }
   };
 
-  const fetchCourses = async () => {
-    try {
-      const data = await getCourses();
-      setCourses(data);
-    } catch (error) {
-      console.error("Failed to fetch courses:", error);
-    }
-  };
+  useEffect(() => {
+    changeBreadCrumb("Fields");
+    void Promise.all([getFields(), getCourses()])
+      .then(([fieldsData, coursesData]) => {
+        setFields(fieldsData);
+        setCourses(coursesData);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch fields page data:", error);
+      });
+  }, [changeBreadCrumb]);
 
   const handleAdd = () => {
     setEditingField(undefined);
@@ -70,7 +67,7 @@ export default function FieldsPage() {
       ...field,
       course_ids: field.courses.map(c => c.id)
     }
-    setEditingField(formValues as any);
+    setEditingField(formValues);
     setIsModalOpen(true);
   };
 

@@ -9,9 +9,8 @@ import {
     FileText,
     Loader2
 } from "lucide-react";
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { getTimeTables, type TimeTableRead } from "@/api/time-table";
-import { SERVER_URL } from "@/axios/axios";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
     Select,
@@ -22,17 +21,10 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import axiosInstance from "@/axios/axios";
 
 export default function TimeTablePage() {
-    const { changeBreadCrumb } = useOutletContext<any>();
-
-    const getFullUrl = (path: string) => {
-        if (!path) return "#";
-        if (path.startsWith("http")) return path;
-        const cleanServerUrl = SERVER_URL.endsWith("/") ? SERVER_URL.slice(0, -1) : SERVER_URL;
-        const cleanPath = path.startsWith("/") ? path : `/${path}`;
-        return `${cleanServerUrl}${cleanPath}`;
-    };
+    const { changeBreadCrumb } = useOutletContext<{ changeBreadCrumb: (title: string) => void }>();
 
     const [timeTables, setTimeTables] = useState<TimeTableRead[]>([]);
     const [loading, setLoading] = useState(true);
@@ -42,6 +34,39 @@ export default function TimeTablePage() {
     const [yearFilter, setYearFilter] = useState("all");
     const [semesterFilter, setSemesterFilter] = useState("all");
     const [fieldFilter, setFieldFilter] = useState("all");
+
+    const downloadPdf = async (tt: TimeTableRead) => {
+        const response = await axiosInstance.get(`/time-tables/${tt.id}/download`, {
+            responseType: "blob",
+        });
+        const url = window.URL.createObjectURL(response.data);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${tt.field}_S${tt.semester}_${tt.university_year}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+    };
+
+    const viewPdf = async (tt: TimeTableRead) => {
+        const viewer = window.open("about:blank", "_blank");
+        if (!viewer) {
+            window.alert("Autorisez les fenêtres pop-up pour afficher le PDF.");
+            return;
+        }
+
+        try {
+            const response = await axiosInstance.get(`/time-tables/${tt.id}/download`, {
+                responseType: "blob",
+            });
+            viewer.location.href = window.URL.createObjectURL(response.data);
+        } catch (error) {
+            viewer.close();
+            console.error("Failed to view timetable PDF:", error);
+            window.alert("Impossible d'afficher le PDF de cet emploi du temps.");
+        }
+    };
 
     useEffect(() => {
         changeBreadCrumb("Time Table");
@@ -56,7 +81,7 @@ export default function TimeTablePage() {
             }
         };
         fetchData();
-    }, []);
+    }, [changeBreadCrumb]);
 
     // Derived unique values for filters
     const years = useMemo(() => ["all", ...new Set(timeTables.map(t => t.university_year))], [timeTables]);
@@ -200,20 +225,24 @@ export default function TimeTablePage() {
 
                                     <div className="flex gap-3">
                                         <Button
-                                            asChild
+                                            onClick={() => void viewPdf(tt)}
                                             className="flex-1 rounded-2xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 shadow-xl transition-all font-bold"
                                         >
-                                            <Link to="/dashboard/time-table/export">
-                                                <Eye className="h-4 w-4 mr-2" />
-                                                View
-                                            </Link>
+                                            <Eye className="h-4 w-4 mr-2" />
+                                            View
                                         </Button>
                                         <Button
                                             asChild
                                             variant="outline"
                                             className="flex-1 rounded-2xl border-neutral-200 dark:border-neutral-800 dark:hover:bg-neutral-800 font-bold transition-all"
                                         >
-                                            <a href={getFullUrl(tt.url)} download={`${tt.field}_S${tt.semester}_${tt.university_year}.pdf`}>
+                                            <a
+                                                href="#"
+                                                onClick={(event) => {
+                                                    event.preventDefault();
+                                                    void downloadPdf(tt);
+                                                }}
+                                            >
                                                 <Download className="h-4 w-4 mr-2" />
                                                 Export
                                             </a>

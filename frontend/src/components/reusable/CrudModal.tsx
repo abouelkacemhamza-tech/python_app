@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
 import type { Path } from "react-hook-form";
+import type { FieldValues, Resolver, DefaultValues } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -43,7 +44,7 @@ export interface FormFieldConfig {
   options?: SelectOption[]; // Only used for select and multi-select types
 }
 
-interface CrudModalProps<T extends z.ZodType<any, any>> {
+interface CrudModalProps<T extends z.ZodObject<z.ZodRawShape>> {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: z.infer<T>) => void;
@@ -53,7 +54,7 @@ interface CrudModalProps<T extends z.ZodType<any, any>> {
   defaultValues?: Partial<z.infer<T>>;
 }
 
-export function CrudModal<T extends z.ZodType<any, any>>({
+export function CrudModal<T extends z.ZodObject<z.ZodRawShape>>({
   isOpen,
   onClose,
   onSave,
@@ -62,16 +63,16 @@ export function CrudModal<T extends z.ZodType<any, any>>({
   validationSchema,
   defaultValues,
 }: CrudModalProps<T>) {
-  type FormValues = z.infer<T>;
+  type FormValues = z.infer<T> & FieldValues;
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(validationSchema) as any,
-    defaultValues: (defaultValues || {}) as any,
+    resolver: zodResolver(validationSchema) as unknown as Resolver<FormValues>,
+    defaultValues: (defaultValues || {}) as unknown as DefaultValues<FormValues>,
   });
 
   React.useEffect(() => {
     if (defaultValues) {
-      form.reset(defaultValues as any);
+      form.reset(defaultValues as unknown as FormValues);
     }
   }, [defaultValues, form]);
 

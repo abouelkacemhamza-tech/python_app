@@ -17,7 +17,7 @@ class GroqService:
         
         # Using a powerful model well-suited for instruction following and JSON output.
         # See a full list of models here: https://console.groq.com/docs/models
-        self.model = "llama-3.3-70b-versatile"
+        self.model = "openai/gpt-oss-120b"
 
     def generate_timetable(self, data: dict) -> dict:
         # Your original prompt is excellent and works well with Groq's models.
@@ -124,8 +124,6 @@ class GroqService:
             return json.loads(content)
             
         except Exception as e:
-            print(f"Error calling Groq API: {e}")
-            # Return a default structure on failure
-            return {"seances": []}
+            raise RuntimeError("Groq timetable generation failed") from e
 
 groq_service = GroqService()

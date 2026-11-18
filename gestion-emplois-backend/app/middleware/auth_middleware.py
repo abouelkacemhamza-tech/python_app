@@ -34,21 +34,14 @@ class AuthMiddleware(BaseHTTPMiddleware):
     }
     
     async def dispatch(self, request: Request, call_next):
-        # Debug: Print the request path
-        print(f"🔍 Middleware checking path: {request.url.path}")
-        
         # Check if the path should be excluded from authentication
         if self._is_excluded_path(request.url.path) or request.method == "OPTIONS":
-            print(f"✅ Path excluded from auth (or OPTIONS): {request.url.path}")
             return await call_next(request)
         
         # Get the Authorization header
         auth_header = request.headers.get("Authorization")
         
-        print(f"🔑 Authorization header: {auth_header}")
-        
         if not auth_header:
-            print(f"❌ Missing auth header for: {request.url.path}")
             return JSONResponse(
                 status_code=401,
                 content={"detail": "Missing authorization header"}
@@ -73,7 +66,13 @@ class AuthMiddleware(BaseHTTPMiddleware):
         try:
             # Decode JWT token
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-            user_id = int(payload.get("sub"))
+            try:
+                user_id = int(payload.get("sub"))
+            except (KeyError, TypeError, ValueError):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Invalid token payload"}
+                )
             
             if not user_id:
                 return JSONResponse(
@@ -93,17 +92,15 @@ class AuthMiddleware(BaseHTTPMiddleware):
             request.state.user = user
             request.state.user_id = user_id
             
-            print(f"✅ User authenticated: user_id={user_id}")
-            
         except JWTError as e:
             return JSONResponse(
                 status_code=401,
                 content={"detail": f"Invalid or expired token"}
             )
-        except Exception as e:
+        except Exception:
             return JSONResponse(
                 status_code=401,
-                content={"detail": f"Authentication error: {str(e)}"}
+                content={"detail": "Authentication error"}
             )
         finally:
             db.close()

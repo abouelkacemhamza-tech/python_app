@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { useState, useMemo, use } from "react";
+import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -57,7 +57,9 @@ export default function AccountTab() {
       clearAuthToken();
       setUser(null);
       setOpen(false);
-    } catch (error) {}
+    } catch {
+      return;
+    }
   };
   
   return (

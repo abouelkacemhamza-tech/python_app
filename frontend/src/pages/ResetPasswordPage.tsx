@@ -1,4 +1,3 @@
-import background from "@/assets/background.jpg";
 import { ResetPasswordForm } from "@/components/reset-password-from";
 export default function ResetPasswordPage() {
   return (

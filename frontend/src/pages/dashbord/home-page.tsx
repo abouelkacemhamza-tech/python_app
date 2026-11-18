@@ -9,7 +9,6 @@ import {
   Calendar,
   Sparkles,
   ArrowRight,
-  BrainCircuit,
   Loader2,
   GraduationCap,
   Eye,
@@ -25,7 +24,7 @@ import { getRooms } from "@/api/room";
 import { getFields } from "@/api/field";
 import { type TimeTableRead } from "@/api/time-table";
 import { SERVER_URL } from "@/axios/axios";
-import { generateSchedule } from "@/api/generation";
+import { generateSchedule, type PreviewTable, type RawSeanceGroup } from "@/api/generation";
 import { saveSeancesBulk } from "@/api/seances";
 import {
   Select,
@@ -46,7 +45,7 @@ interface DashboardStats {
 const CACHE_KEY = "pending_generation_data";
 
 export default function HomePage() {
-  const { changeBreadCrumb } = useOutletContext<any>();
+  const { changeBreadCrumb } = useOutletContext<{ changeBreadCrumb: (title: string) => void }>();
   const navigate = useNavigate();
 
   const [statsData, setStatsData] = useState<DashboardStats>({
@@ -65,13 +64,8 @@ export default function HomePage() {
   const [generationMessage, setGenerationMessage] = useState("");
   
   // State for Previews
-  interface PreviewTable {
-    field: string;
-    semester: string;
-    schedule: any[];
-  }
   const [previewTables, setPreviewTables] = useState<PreviewTable[]>([]);
-  const [rawSeances, setRawSeances] = useState<any>(null);
+  const [rawSeances, setRawSeances] = useState<{ seances: RawSeanceGroup[] } | null>(null);
   const [generatedTables, setGeneratedTables] = useState<TimeTableRead[]>([]);
 
   const getFullUrl = (path: string) => {
@@ -192,7 +186,7 @@ export default function HomePage() {
             localStorage.removeItem(CACHE_KEY);
         }
     }
-  }, []);
+  }, [changeBreadCrumb]);
 
   const stats = [
     { title: "Total Professors", value: statsData.professors, icon: Users, color: "text-blue-500", bg: "bg-blue-500/10" },

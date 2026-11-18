@@ -1,5 +1,4 @@
 import { LoginForm } from "@/components/login-form";
-import background from "@/assets/background.jpg";
 export default function LoginPage() {
   return (
     <div
