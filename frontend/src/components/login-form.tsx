@@ -20,9 +20,11 @@ import logo from "@/assets/logo2.png";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import axios from "axios";
 import { login, type LoginData} from "@/api/auth";
 import { useAuth } from "@/context/Authcontext";
 import { NavLink } from "react-router-dom";
+import { useState } from "react";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -32,6 +34,7 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
+  const [loginError, setLoginError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -44,6 +47,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
   const {setAuthToken} = useAuth();
 
   const onSubmit = async (data: LoginData) => {
+    setLoginError(null);
     try {
       const payload: LoginData = {
       email: data.email,
@@ -54,7 +58,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       console.log("Login successful:", response);
       
     } catch (error) {
-      console.error("Login failed:", error);
+      setLoginError(
+        axios.isAxiosError(error) && error.response?.status === 401
+          ? "Invalid email or password."
+          : "Unable to log in. Please try again."
+      );
     }
   };
 
@@ -70,6 +78,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)}>
+            {loginError && (
+              <p className="mb-4 text-sm text-red-500" role="alert">
+                {loginError}
+              </p>
+            )}
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -77,7 +90,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                   id="email"
                   type="email"
                   placeholder="m@example.com"
-                  {...register("email")}
+                  {...register("email", {
+                    onChange: () => setLoginError(null),
+                  })}
                 />
                 {errors.email && (
                   <p className="text-red-500 text-sm">
@@ -99,7 +114,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                 <Input
                   id="password"
                   type="password"
-                  {...register("password")}
+                  {...register("password", {
+                    onChange: () => setLoginError(null),
+                  })}
                 />
                 {errors.password && (
                   <p className="text-red-500 text-sm">

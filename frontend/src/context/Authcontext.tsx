@@ -3,6 +3,7 @@ import { getUser, type User } from "@/api/auth";
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useState,
   type ReactNode,
@@ -30,10 +31,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("token", token);
   };
 
-  const clearAuthToken = () => {
+  const clearAuthToken = useCallback(() => {
     setToken(null);
+    setUser(null);
     localStorage.removeItem("token");
-  };
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("auth:unauthorized", clearAuthToken);
+    return () => {
+      window.removeEventListener("auth:unauthorized", clearAuthToken);
+    };
+  }, [clearAuthToken]);
 
   useEffect(() => {
     if (!token) return;
