@@ -32,7 +32,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 bash scripts/install_model_pkg.sh        # installs Model/timetablegen.whl (torch CPU recommended)
 cp .env.example .env                     # set DATABASE_URL + SECRET_KEY
-alembic upgrade head
+python3 -c "import secrets; print(secrets.token_urlsafe(32))" # generate a SECRET_KEY and paste it in .env
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
