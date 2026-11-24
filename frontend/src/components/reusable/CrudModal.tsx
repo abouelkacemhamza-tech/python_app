@@ -33,7 +33,7 @@ import { X } from "lucide-react";
 import React from "react";
 
 export interface SelectOption {
-  value: number;
+  value: number | string;
   label: string;
 }
 
@@ -89,18 +89,19 @@ export function CrudModal<T extends z.ZodObject<z.ZodRawShape>>({
           control={form.control}
           name={field.name as Path<FormValues>}
           render={({ field: formField }) => {
-            const selectedValues = (formField.value as number[]) || [];
+            const selectedValues = (formField.value as (number | string)[]) || [];
+            const numeric = typeof field.options?.[0]?.value === "number";
 
             const handleSelect = (value: string) => {
-              const numValue = Number(value);
-              if (!selectedValues.includes(numValue)) {
-                formField.onChange([...selectedValues, numValue]);
+              const parsed: number | string = numeric ? Number(value) : value;
+              if (!selectedValues.includes(parsed)) {
+                formField.onChange([...selectedValues, parsed]);
               }
             };
 
-            const handleRemove = (valueToRemove: number) => {
+            const handleRemove = (valueToRemove: number | string) => {
               formField.onChange(
-                selectedValues.filter((v: number) => v !== valueToRemove)
+                selectedValues.filter((v) => v !== valueToRemove)
               );
             };
 
@@ -141,7 +142,7 @@ export function CrudModal<T extends z.ZodObject<z.ZodRawShape>>({
                     </Select>
                     {selectedValues.length > 0 && (
                       <div className="flex flex-wrap gap-2">
-                        {selectedValues.map((value: number) => {
+                        {selectedValues.map((value) => {
                           const option = field.options?.find(
                             (opt) => opt.value === value
                           );
@@ -190,7 +191,11 @@ export function CrudModal<T extends z.ZodObject<z.ZodRawShape>>({
             <FormItem>
               <FormLabel>{field.label}</FormLabel>
               <Select
-                onValueChange={(value) => formField.onChange(Number(value))}
+                onValueChange={(value) =>
+                  formField.onChange(
+                    typeof field.options?.[0]?.value === "number" ? Number(value) : value
+                  )
+                }
                 value={formField.value?.toString()}
               >
                 <FormControl>

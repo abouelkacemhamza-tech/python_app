@@ -1,9 +1,10 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import Layout from "@/layouts/layout";
 import HomePage from "@/pages/dashbord/home-page";
-import ProfessorsPage from "@/pages/dashbord/professors-page";
-import CoursesPage from "@/pages/dashbord/courses-page";
-import FieldsPage from "@/pages/dashbord/fields-page";
+import TeachersPage from "@/pages/dashbord/teachers-page";
+import ModulesPage from "@/pages/dashbord/modules-page";
+import MajorsPage from "@/pages/dashbord/majors-page";
+import CohortsPage from "@/pages/dashbord/cohorts-page";
 import RoomsPage from "@/pages/dashbord/rooms-page";
 import LoginPage from "@/pages/login-page";
 import ErrorPage from "@/pages/ErrorPage";
@@ -13,6 +14,7 @@ import SignUpPage from "@/pages/SignUpPage";
 import ProfilePage from "@/pages/profile-page";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import TimeTablePage from "@/pages/dashbord/time-table-page";
+import RunViewPage from "@/pages/dashbord/run-view-page";
 import TimetableExportPage from "@/pages/timetable-export-page";
 
 export const router = createBrowserRouter([
@@ -38,11 +40,13 @@ export const router = createBrowserRouter([
         errorElement: <ErrorPage />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: "professors", element: <ProfessorsPage /> },
-          { path: "courses", element: <CoursesPage /> },
-          { path: "fields", element: <FieldsPage /> },
+          { path: "majors", element: <MajorsPage /> },
+          { path: "cohorts", element: <CohortsPage /> },
+          { path: "teachers", element: <TeachersPage /> },
+          { path: "modules", element: <ModulesPage /> },
           { path: "rooms", element: <RoomsPage /> },
           { path: "time-table", element: <TimeTablePage /> },
+          { path: "time-table/run/:runId", element: <RunViewPage /> },
           { path: "time-table/export", element: <TimetableExportPage /> },
           { path: "profile", element: <ProfilePage /> },
         ],

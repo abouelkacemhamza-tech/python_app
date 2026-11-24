@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { BookOpen, Home, User, Network, LandPlot, Calendar } from "lucide-react";
+import { BookOpen, Home, User, Network, LandPlot, Calendar, GraduationCap } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
@@ -23,19 +23,24 @@ const data = [
     icon: Home,
   },
   {
-    title: "Professor",
-    url: "/dashboard/professors",
+    title: "Majors",
+    url: "/dashboard/majors",
+    icon: Network,
+  },
+  {
+    title: "Cohorts",
+    url: "/dashboard/cohorts",
+    icon: GraduationCap,
+  },
+  {
+    title: "Teachers",
+    url: "/dashboard/teachers",
     icon: User,
   },
   {
-    title: "Courses",
-    url: "/dashboard/courses",
+    title: "Modules",
+    url: "/dashboard/modules",
     icon: BookOpen,
-  },
-  {
-    title: "Fields",
-    url: "/dashboard/fields",
-    icon: Network,
   },
   {
     title: "Rooms",
@@ -43,10 +48,10 @@ const data = [
     icon: LandPlot,
   },
   {
-    title:"Time Table",
-    url:"/dashboard/time-table",
-    icon:Calendar
-  }
+    title: "Time Table",
+    url: "/dashboard/time-table",
+    icon: Calendar,
+  },
 ];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

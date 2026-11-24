@@ -1,4 +1,0 @@
-GET https://localhost:8000/user
-content-type: application/json
-Authorization: Bearer <your-test-token>
-

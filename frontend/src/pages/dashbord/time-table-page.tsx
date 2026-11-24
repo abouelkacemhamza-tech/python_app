@@ -1,279 +1,219 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-    Calendar,
-    GraduationCap,
-    Eye,
-    Download,
-    Search,
-    FilterX,
-    FileText,
-    Loader2
-} from "lucide-react";
-import { useOutletContext } from "react-router-dom";
-import { getTimeTables, type TimeTableRead } from "@/api/time-table";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { Calendar, Eye, Loader2, Trash2, CheckCircle2, XCircle, Search, FilterX } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import axiosInstance from "@/axios/axios";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { getRuns, deleteRun, type RunSummary } from "@/api/generation";
 
 export default function TimeTablePage() {
-    const { changeBreadCrumb } = useOutletContext<{ changeBreadCrumb: (title: string) => void }>();
+  const { changeBreadCrumb } = useOutletContext<{ changeBreadCrumb: (title: string) => void }>();
+  const navigate = useNavigate();
+  const [runs, setRuns] = useState<RunSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [runToDelete, setRunToDelete] = useState<RunSummary | null>(null);
+  const [error, setError] = useState("");
 
-    const [timeTables, setTimeTables] = useState<TimeTableRead[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    // Filter States
-    const [searchQuery, setSearchQuery] = useState("");
-    const [yearFilter, setYearFilter] = useState("all");
-    const [semesterFilter, setSemesterFilter] = useState("all");
-    const [fieldFilter, setFieldFilter] = useState("all");
-
-    const downloadPdf = async (tt: TimeTableRead) => {
-        const response = await axiosInstance.get(`/time-tables/${tt.id}/download`, {
-            responseType: "blob",
-        });
-        const url = window.URL.createObjectURL(response.data);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `${tt.field}_S${tt.semester}_${tt.university_year}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-    };
-
-    const viewPdf = async (tt: TimeTableRead) => {
-        const viewer = window.open("about:blank", "_blank");
-        if (!viewer) {
-            window.alert("Autorisez les fenêtres pop-up pour afficher le PDF.");
-            return;
-        }
-
-        try {
-            const response = await axiosInstance.get(`/time-tables/${tt.id}/download`, {
-                responseType: "blob",
-            });
-            viewer.location.href = window.URL.createObjectURL(response.data);
-        } catch (error) {
-            viewer.close();
-            console.error("Failed to view timetable PDF:", error);
-            window.alert("Impossible d'afficher le PDF de cet emploi du temps.");
-        }
-    };
-
-    useEffect(() => {
-        changeBreadCrumb("Time Table");
-        const fetchData = async () => {
-            try {
-                const data = await getTimeTables();
-                setTimeTables(data);
-            } catch (error) {
-                console.error("Failed to fetch time tables:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchData();
-    }, [changeBreadCrumb]);
-
-    // Derived unique values for filters
-    const years = useMemo(() => ["all", ...new Set(timeTables.map(t => t.university_year))], [timeTables]);
-    const fields = useMemo(() => ["all", ...new Set(timeTables.map(t => t.field))], [timeTables]);
-
-    const filteredTimeTables = useMemo(() => {
-        return timeTables.filter(tt => {
-            const matchSearch =
-                tt.university_year.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                tt.field.toLowerCase().includes(searchQuery.toLowerCase());
-
-            const matchYear = yearFilter === "all" || tt.university_year === yearFilter;
-            const matchSemester = semesterFilter === "all" || tt.semester.toString() === semesterFilter;
-            const matchField = fieldFilter === "all" || tt.field === fieldFilter;
-
-            return matchSearch && matchYear && matchSemester && matchField;
-        });
-    }, [timeTables, searchQuery, yearFilter, semesterFilter, fieldFilter]);
-
-    const clearFilters = () => {
-        setSearchQuery("");
-        setYearFilter("all");
-        setSemesterFilter("all");
-        setFieldFilter("all");
-    };
-
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center min-h-[60vh]">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="h-12 w-12 animate-spin text-indigo-500" />
-                    <p className="text-sm font-medium text-neutral-500 animate-pulse">Synchronizing academic data...</p>
-                </div>
-            </div>
-        );
+  const fetchRuns = async () => {
+    try {
+      setRuns(await getRuns());
+    } catch (e) {
+      console.error("Failed to fetch runs:", e);
+    } finally {
+      setLoading(false);
     }
+  };
 
+  useEffect(() => {
+    changeBreadCrumb("Time Table");
+    void fetchRuns();
+  }, [changeBreadCrumb]);
+
+  const filtered = useMemo(() => {
+    return runs.filter((r) => {
+      const matchSearch =
+        !search ||
+        String(r.id).includes(search) ||
+        r.method.toLowerCase().includes(search.toLowerCase()) ||
+        r.mode.toLowerCase().includes(search.toLowerCase());
+      const matchStatus =
+        statusFilter === "all" ||
+        (statusFilter === "valid" && r.is_valid) ||
+        (statusFilter === "invalid" && !r.is_valid) ||
+        (statusFilter === "published" && r.is_published);
+      return matchSearch && matchStatus;
+    });
+  }, [runs, search, statusFilter]);
+
+  const confirmDelete = async () => {
+    if (!runToDelete) return;
+    setError("");
+    try {
+      await deleteRun(runToDelete.id);
+      await fetchRuns();
+    } catch (e: unknown) {
+      const detail = (e as { response?: { data?: { detail?: string } } }).response?.data?.detail;
+      setError(detail || "Failed to delete the run.");
+    } finally {
+      setRunToDelete(null);
+    }
+  };
+
+  if (loading) {
     return (
-        <div className="flex flex-col gap-8 p-4 md:p-8 animate-in fade-in duration-700 bg-white dark:bg-neutral-950 min-h-full">
-            {/* Header Section */}
-            <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-indigo-500/10 rounded-2xl">
-                        <Calendar className="h-6 w-6 text-indigo-500" />
-                    </div>
-                    <h1 className="text-4xl font-extrabold tracking-tight text-neutral-900 dark:text-white">Academic Schedules</h1>
-                </div>
-                <p className="text-neutral-500 dark:text-neutral-400 max-w-2xl font-medium">
-                    Access and manage optimized timetables for all university years and academic fields.
-                </p>
-            </div>
-
-            {/* Glassmorphic Filter Bar */}
-            <Card className="border-none bg-neutral-100/40 dark:bg-neutral-900/40 backdrop-blur-md shadow-sm border border-neutral-200/50 dark:border-white/5 rounded-3xl overflow-hidden">
-                <CardContent className="p-4 flex flex-col lg:flex-row gap-4">
-                    <div className="relative flex-1 group">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400 transition-colors group-focus-within:text-indigo-500" />
-                        <Input
-                            placeholder="Search by year or field..."
-                            className="pl-12 bg-white/50 dark:bg-neutral-900/50 border-none rounded-2xl h-12 text-base focus-visible:ring-2 focus-visible:ring-indigo-500/20 placeholder:text-neutral-400"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Select value={yearFilter} onValueChange={setYearFilter}>
-                            <SelectTrigger className="w-[160px] bg-white/50 dark:bg-neutral-900/50 border-none rounded-2xl h-12 font-medium focus:ring-2 focus:ring-indigo-500/20">
-                                <SelectValue placeholder="Academic Year" />
-                            </SelectTrigger>
-                            <SelectContent className="rounded-2xl border-none shadow-2xl">
-                                {years.map(y => (
-                                    <SelectItem key={y} value={y} className="rounded-xl">{y === "all" ? "All Years" : y}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-
-                        <Select value={semesterFilter} onValueChange={setSemesterFilter}>
-                            <SelectTrigger className="w-[140px] bg-white/50 dark:bg-neutral-900/50 border-none rounded-2xl h-12 font-medium focus:ring-2 focus:ring-indigo-500/20">
-                                <SelectValue placeholder="Semester" />
-                            </SelectTrigger>
-                            <SelectContent className="rounded-2xl border-none shadow-2xl">
-                                <SelectItem value="all" className="rounded-xl">All Semesters</SelectItem>
-                                <SelectItem value="1" className="rounded-xl">Semester 1</SelectItem>
-                                <SelectItem value="2" className="rounded-xl">Semester 2</SelectItem>
-                            </SelectContent>
-                        </Select>
-
-                        <Select value={fieldFilter} onValueChange={setFieldFilter}>
-                            <SelectTrigger className="w-[160px] bg-white/50 dark:bg-neutral-900/50 border-none rounded-2xl h-12 font-medium focus:ring-2 focus:ring-indigo-500/20">
-                                <SelectValue placeholder="Field" />
-                            </SelectTrigger>
-                            <SelectContent className="rounded-2xl border-none shadow-2xl">
-                                {fields.map(f => (
-                                    <SelectItem key={f} value={f} className="rounded-xl">{f === "all" ? "All Fields" : f}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-
-                        {(searchQuery || yearFilter !== "all" || semesterFilter !== "all" || fieldFilter !== "all") && (
-                            <Button variant="ghost" size="icon" onClick={clearFilters} className="rounded-2xl h-12 w-12 text-neutral-400 hover:text-indigo-500 hover:bg-indigo-500/10 transition-colors">
-                                <FilterX className="h-5 w-5" />
-                            </Button>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Grid Section */}
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {filteredTimeTables.length > 0 ? (
-                    filteredTimeTables.map((tt) => (
-                        <Card key={tt.id} className="group relative overflow-hidden border-none bg-neutral-50/50 dark:bg-neutral-900/30 backdrop-blur-sm shadow-sm transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl border border-neutral-200/50 dark:border-white/5 rounded-[2rem]">
-                            <div className="absolute top-0 right-0 h-32 w-32 translate-x-16 -translate-y-16 rounded-full bg-indigo-500 opacity-5 transition-transform group-hover:scale-150" />
-
-                            <CardHeader className="bg-neutral-100/50 dark:bg-neutral-800/20 pb-6 relative z-10">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2.5 bg-white dark:bg-neutral-800 rounded-2xl shadow-sm text-indigo-500 group-hover:scale-110 transition-transform duration-500">
-                                            <FileText className="h-5 w-5" />
-                                        </div>
-                                        <CardTitle className="text-xl font-bold text-neutral-900 dark:text-white">{tt.university_year}</CardTitle>
-                                    </div>
-                                    <div className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border border-indigo-500/20 shadow-sm">
-                                        S{tt.semester}
-                                    </div>
-                                </div>
-                                <CardDescription className="flex items-center gap-2 mt-4 font-bold text-neutral-600 dark:text-neutral-400 uppercase tracking-tighter text-xs">
-                                    <GraduationCap className="h-4 w-4 text-indigo-500" />
-                                    {tt.field}
-                                </CardDescription>
-                            </CardHeader>
-
-                            <CardContent className="pt-8 relative z-10">
-                                <div className="flex flex-col gap-6">
-                                    <div className="px-4 py-3 bg-white/40 dark:bg-neutral-950/20 rounded-2xl border border-neutral-200/30 dark:border-white/5">
-                                        <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                                            Academic plan optimization complete. Verified for resource conflicts.
-                                        </p>
-                                    </div>
-
-                                    <div className="flex gap-3">
-                                        <Button
-                                            onClick={() => void viewPdf(tt)}
-                                            className="flex-1 rounded-2xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 shadow-xl transition-all font-bold"
-                                        >
-                                            <Eye className="h-4 w-4 mr-2" />
-                                            View
-                                        </Button>
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            className="flex-1 rounded-2xl border-neutral-200 dark:border-neutral-800 dark:hover:bg-neutral-800 font-bold transition-all"
-                                        >
-                                            <a
-                                                href="#"
-                                                onClick={(event) => {
-                                                    event.preventDefault();
-                                                    void downloadPdf(tt);
-                                                }}
-                                            >
-                                                <Download className="h-4 w-4 mr-2" />
-                                                Export
-                                            </a>
-                                        </Button>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))
-                ) : (
-                    <div className="col-span-full flex flex-col items-center justify-center min-h-[50vh] text-center p-12 bg-neutral-50/50 dark:bg-neutral-900/20 rounded-[3rem] border-2 border-dashed border-neutral-200 dark:border-white/5 animate-in zoom-in duration-700">
-                        <div className="relative mb-8">
-                            <div className="absolute inset-0 bg-indigo-500 rounded-full blur-[80px] opacity-10 animate-pulse"></div>
-                            <div className="relative p-8 bg-white dark:bg-neutral-900 rounded-[2.5rem] shadow-2xl border border-white/10">
-                                <Calendar className="h-20 w-20 text-neutral-200 dark:text-neutral-800" />
-                            </div>
-                        </div>
-                        <h3 className="text-3xl font-black text-neutral-900 dark:text-white mb-4 tracking-tight">No results matched your search</h3>
-                        <p className="text-neutral-500 dark:text-neutral-400 max-w-md mx-auto mb-8 text-lg font-medium leading-relaxed">
-                            We couldn't find any timetables matching the current filters. Try refining your selection.
-                        </p>
-                        <Button
-                            onClick={clearFilters}
-                            className="bg-indigo-500 hover:bg-indigo-600 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 rounded-full px-8 font-bold shadow-xl shadow-indigo-500/20"
-                        >
-                            <FilterX className="h-5 w-5 mr-3" />
-                            Clear all filters
-                        </Button>
-                    </div>
-                )}
-            </div>
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-12 w-12 animate-spin text-indigo-500" />
+          <p className="text-sm font-medium text-neutral-500 animate-pulse">Loading generation history...</p>
         </div>
+      </div>
     );
+  }
+
+  return (
+    <div className="flex flex-col gap-8 p-4 md:p-8 animate-in fade-in duration-700 bg-white dark:bg-neutral-950 min-h-full">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-indigo-500/10 rounded-2xl">
+            <Calendar className="h-6 w-6 text-indigo-500" />
+          </div>
+          <h1 className="text-4xl font-extrabold tracking-tight text-neutral-900 dark:text-white">Timetable Runs</h1>
+        </div>
+        <p className="text-neutral-500 dark:text-neutral-400 max-w-2xl font-medium">
+          Every generation is kept here. Open a run to see the weekly grids, publish it and download the PDFs.
+        </p>
+      </div>
+
+      <Card className="border-none bg-neutral-100/40 dark:bg-neutral-900/40 shadow-sm rounded-3xl">
+        <CardContent className="p-4 flex flex-col lg:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
+            <Input
+              placeholder="Search by run id, method or mode..."
+              className="pl-12 bg-white/50 dark:bg-neutral-900/50 border-none rounded-2xl h-12"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-3">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[170px] bg-white/50 dark:bg-neutral-900/50 border-none rounded-2xl h-12">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All runs</SelectItem>
+                <SelectItem value="valid">Valid only</SelectItem>
+                <SelectItem value="invalid">Failed only</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+              </SelectContent>
+            </Select>
+            {(search || statusFilter !== "all") && (
+              <Button variant="ghost" size="icon" className="rounded-2xl h-12 w-12" onClick={() => { setSearch(""); setStatusFilter("all"); }}>
+                <FilterX className="h-5 w-5" />
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {filtered.length > 0 ? (
+          filtered.map((run) => (
+            <Card key={run.id} className="group relative overflow-hidden border-none bg-neutral-50/50 dark:bg-neutral-900/30 shadow-sm transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl rounded-[2rem]">
+              <CardHeader className="bg-neutral-100/50 dark:bg-neutral-800/20 pb-4 relative z-10">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-xl font-bold text-neutral-900 dark:text-white">Run #{run.id}</CardTitle>
+                  {run.is_valid ? (
+                    <Badge className="bg-emerald-500"><CheckCircle2 className="h-3 w-3 mr-1" /> valid</Badge>
+                  ) : (
+                    <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" /> failed</Badge>
+                  )}
+                </div>
+                <CardDescription className="text-xs text-neutral-500">
+                  {new Date(run.created_at).toLocaleString()}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="relative z-10 flex flex-col gap-4">
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="secondary">{run.method}</Badge>
+                  <Badge variant="secondary">mode: {run.mode}</Badge>
+                  {run.is_valid && run.soft_score != null && (
+                    <Badge variant="secondary">quality {run.soft_score.toFixed(3)}</Badge>
+                  )}
+                  {run.is_published && <Badge className="bg-indigo-500">published</Badge>}
+                </div>
+                <p className="text-sm text-neutral-500">
+                  {run.is_valid
+                    ? `${run.n_placements} scheduled sessions.`
+                    : `Incomplete: ${run.hard_violations} hard violations.`}
+                </p>
+                <div className="flex gap-3">
+                  <Button
+                    className="flex-1 rounded-2xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 font-bold"
+                    onClick={() => navigate(`/dashboard/time-table/run/${run.id}`)}
+                  >
+                    <Eye className="h-4 w-4 mr-2" /> Open
+                  </Button>
+                  <Button variant="outline" size="icon" className="rounded-2xl text-red-500 hover:text-red-600" onClick={() => setRunToDelete(run)}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        ) : (
+          <div className="col-span-full flex flex-col items-center justify-center min-h-[40vh] text-center p-12 bg-neutral-50/50 dark:bg-neutral-900/20 rounded-[3rem] border-2 border-dashed border-neutral-200 dark:border-white/5">
+            <Calendar className="h-16 w-16 text-neutral-300 dark:text-neutral-700 mb-4" />
+            <h3 className="text-2xl font-black text-neutral-900 dark:text-white mb-2">No runs yet</h3>
+            <p className="text-neutral-500 max-w-md mb-6">
+              Generate your first timetable from the Overview page once your majors, cohorts, teachers, rooms and modules are in place.
+            </p>
+            <Button onClick={() => navigate("/dashboard")} className="rounded-full bg-indigo-500 hover:bg-indigo-600 text-white px-8 font-bold">
+              Go to Overview
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <AlertDialog open={!!runToDelete} onOpenChange={(o) => !o && setRunToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete run #{runToDelete?.id}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the timetable and its PDFs permanently. Input data (majors, modules,
+              teachers, rooms) is not affected.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 text-white">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
 }

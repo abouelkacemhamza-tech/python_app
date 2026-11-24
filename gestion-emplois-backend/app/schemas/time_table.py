@@ -1,24 +1,15 @@
 from pydantic import BaseModel
+from datetime import datetime
 from typing import Optional
 
-class TimeTableBase(BaseModel):
-    university_year: str
-    semester: int
-    field: str
-    url: Optional[str] = None
 
-class TimeTableCreate(TimeTableBase):
-    pass
-
-class TimeTableUpdate(BaseModel):
-    university_year: Optional[str] = None
-    semester: Optional[int] = None
-    field: Optional[str] = None
-    url: Optional[str] = None
-    
-
-class TimeTableRead(TimeTableBase):
+class TimeTableRead(BaseModel):
     id: int
+    run_id: int
+    cohort_id: str
+    title: str
+    url: Optional[str] = None
+    created_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True

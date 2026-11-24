@@ -19,5 +19,10 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Data fetching in effects is the established pattern of this app (every page
+      // loads its data on mount); the v7 compiler rule flags it even for async fetches.
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
 ])

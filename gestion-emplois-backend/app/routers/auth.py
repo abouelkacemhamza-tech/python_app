@@ -50,13 +50,18 @@ async def reset_password(request: ResetPasswordRequest, db: Session = Depends(ge
         raise HTTPException(status_code=404, detail="User not found")
 
     new_password = secrets.token_urlsafe(8)
+    try:
+        await send_email(
+            to=user.email,
+            subject="Reset Password",
+            body=f"Your new password is: {new_password}"
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not send the reset email")
+
+    # only change the password once the email is on its way
     user.password = hash_password(new_password)
     db.commit()
-
-    await send_email(
-        to=user.email,
-        subject="Reset Password",
-        body=f"Your new password is: {new_password}"
-    )
-
     return {"message": "New password sent to your email"}

@@ -23,6 +23,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
     EXCLUDED_PATHS = {
         "/api/auth/login",
         "/api/auth/register",
+        "/api/auth/reset-password",
         "/docs",
         "/redoc",
         "/openapi.json",
@@ -81,7 +82,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 )
             
             # Verify user exists in database
-            user = db.query(User).get(user_id)
+            user = db.get(User, user_id)
             if not user:
                 return JSONResponse(
                     status_code=401,

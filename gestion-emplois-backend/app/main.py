@@ -1,44 +1,62 @@
+import asyncio
+import logging
+import os
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
-from app.routers.professor_routes import router as professor_router
-from app.routers.course_routes import router as course_router
-from app.routers.room_routes import router as room_router
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.middleware.auth_middleware import AuthMiddleware
 from app.routers.auth import router as auth_router
 from app.routers.user import router as user_router
-from app.middleware.auth_middleware import AuthMiddleware
-from app.routers.field_route import router as field_router
+from app.routers.academic_routes import (cohort_router, major_router, module_router,
+                                         room_router, teacher_router)
+from app.routers.generation_routes import router as generation_router
 from app.routers.time_table_routes import router as time_table_router
 
-app = FastAPI()
+log = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # The RL model (torch + stable-baselines3) is loaded lazily by timetablegen on the
+    # first RL generation, so the API starts immediately. Set PRELOAD_MODEL=true to warm
+    # it up at startup instead (blocks readiness for a few seconds).
+    if os.getenv("PRELOAD_MODEL", "false").lower() in {"1", "true", "yes"}:
+        from timetablegen import preload_model
+
+        try:
+            await asyncio.to_thread(preload_model)
+            log.info("timetablegen model preloaded")
+        except Exception as e:  # pragma: no cover - depends on the local torch install
+            log.warning("model preload failed (%s); it will be loaded on first use", e)
+    yield
+
+
+app = FastAPI(title="Gestion des emplois du temps — timetablegen", lifespan=lifespan)
 
 app.add_middleware(AuthMiddleware)
 
-import os
-static_path = os.path.join(os.path.dirname(__file__), "static")
-if not os.path.exists(static_path):
-    os.makedirs(static_path)
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=True,
-    allow_methods=["*"],  
-    allow_headers=["*"],  
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
+@app.get("/")
+def health():
+    return {"status": "ok", "generator": "timetablegen"}
+
+
 app.include_router(auth_router, prefix="/api")
-app.include_router(user_router, prefix="/api", tags=["Users"])
-app.include_router(field_router, prefix="/api")
-app.include_router(time_table_router, prefix="/api")
-app.include_router(professor_router, prefix="/api")
-app.include_router(course_router, prefix="/api")
-from app.routers.generation_routes import router as generation_router
-from app.routers.seance_routes import router as seance_router
-
+app.include_router(user_router, prefix="/api")
+app.include_router(major_router, prefix="/api")
+app.include_router(cohort_router, prefix="/api")
+app.include_router(teacher_router, prefix="/api")
 app.include_router(room_router, prefix="/api")
+app.include_router(module_router, prefix="/api")
 app.include_router(generation_router, prefix="/api")
-app.include_router(seance_router, prefix="/api")
-
-
-    
+app.include_router(time_table_router, prefix="/api")
