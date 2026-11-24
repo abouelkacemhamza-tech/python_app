@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.database.db import ensure_main_schema
 from app.middleware.auth_middleware import AuthMiddleware
 from app.routers.auth import router as auth_router
 from app.routers.user import router as user_router
@@ -19,6 +20,9 @@ log = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Make sure users / time_tables exist before any request reaches a route.
+    ensure_main_schema()
+
     # The RL model (torch + stable-baselines3) is loaded lazily by timetablegen on the
     # first RL generation, so the API starts immediately. Set PRELOAD_MODEL=true to warm
     # it up at startup instead (blocks readiness for a few seconds).

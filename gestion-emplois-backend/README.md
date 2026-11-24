@@ -9,7 +9,7 @@ validation publie le planning et produit des PDF protégés.
 
 - **PostgreSQL** uniquement (l'ancien schéma MySQL n'est plus utilisé).
 - **Base principale** (`emploi_db`) : `users` (comptes) et `time_tables` (métadonnées des PDF).
-  Elle est gérée par Alembic.
+  Ces deux tables sont créées automatiquement au démarrage de l'API (si elles manquent).
 - **Une base par utilisateur** (`emploi_u<id>`) : créée automatiquement à l'inscription avec
   `timetablegen.create_schema`: elle contient **exactement** les tables du package
   (`major`, `cohort`, `tp_group`, `teacher`, `room`, `room_type`, `module`, `module_teacher`,
@@ -18,8 +18,9 @@ validation publie le planning et produit des PDF protégés.
   garantit que chaque utilisateur ne génère qu'avec ses propres données. Le rôle PostgreSQL
   de l'application doit donc avoir le droit `CREATEDB`.
 - **Génération** : `timetablegen.generate(engine, mode, include_data=True)` exécuté dans un
-  thread de travail (`asyncio.to_thread`). Le modèle RL est préchargé au démarrage
-  (`preload_model`). Modes : `best` (RL + greedy, garde le meilleur), `rl`, `greedy`.
+  thread de travail (`asyncio.to_thread`). Le modèle RL est chargé paresseusement au premier
+  appel RL (démarrage immédiat) ; `PRELOAD_MODEL=true` le précharge au démarrage.
+  Modes : `best` (RL + greedy, garde le meilleur), `rl`, `greedy`.
 - Les identifiants sont générés côté serveur selon les conventions du modèle :
   `MAJ001`, `MAJ001_Y1`, `MAJ001_Y1_G1`, `T0001`, `R0001`, `MAJ001_Y1_M01`.
 
@@ -50,6 +51,9 @@ CREATE ROLE usr_si LOGIN PASSWORD 'passw_3ix' CREATEDB;
 CREATE DATABASE emploi_db OWNER usr_si;
 ```
 
+Aucune migration à lancer : au premier démarrage, l'API crée `users` et `time_tables` dans
+`emploi_db`. Les bases `emploi_u<id>` sont créées à l'inscription avec le schéma du package.
+
 ## Configuration (`.env`)
 
 | Variable                                                                                                         | Rôle                                                                                                        | Obligatoire      |
@@ -71,7 +75,8 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 
 - Swagger : <http://localhost:8000/docs>
 - Le CORS autorise `http://localhost:3000` et `http://127.0.0.1:3000`.
-- Au démarrage, le modèle RL est préchargé (~8 s) ; en cas d'échec, le mode `greedy` reste disponible.
+- Au démarrage, les tables `users` et `time_tables` sont créées si besoin. Le modèle RL est
+  chargé au premier appel (quelques secondes) ; `PRELOAD_MODEL=true` le charge au démarrage.
 
 ## API
 
@@ -92,7 +97,6 @@ Toutes les routes applicatives sont préfixées par `/api` et nécessitent un je
 | `CRUD` | `/api/modules` | Modules (`name`, `cohort_id`, `weekly_hours` ∈ 2/4/6, `two_hour_type` si 2h, `teachers` par type d'activité) |
 | `GET` | `/api/generation/data` | Vue d'ensemble des données (diagnostic) |
 | `POST` | `/api/generation/generate?mode=best\|rl\|greedy` | Génère via le package ; retourne `GenerationResult` (+ `data` si valide) ; le run est sauvegardé |
-| `POST` | `/api/generation/seed-demo?profile=tiny\|small\|medium\|large` | Remplit les tables **vides** avec l'université synthétique du package |
 | `GET` | `/api/generation/runs` | Historique des runs |
 | `GET` | `/api/generation/runs/{id}` | Détail + JSON complet du planning (placements avec noms) |
 | `POST` | `/api/generation/runs/{id}/validate` | Publie le run + génère un PDF par cohorte |

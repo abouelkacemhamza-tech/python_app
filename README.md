@@ -6,7 +6,7 @@ then displays and exports them per cohort.
 
 ```
 frontend/                  React 19 + Vite + Tailwind (port 3000)
-gestion-emplois-backend/   FastAPI + PostgreSQL + Alembic (port 8000)
+gestion-emplois-backend/   FastAPI + PostgreSQL (port 8000)
 Model/                     timetablegen wheel + documentation (read-only)
 ```
 > 3ndakom tnsaw setup dyal bd postgres , installation dyal requirements backend et model pkg installation
@@ -30,13 +30,9 @@ CREATE DATABASE emploi_db OWNER emploi;
 cd gestion-emplois-backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-bash scripts/install_model_pkg.sh        # installs Model/timetablegen.whl (torch CPU recommended)
+bash scripts/inst.sh     # installs Model/timetablegen.whl (torch CPU recommended)
 cp .env.example .env                     # set DATABASE_URL + SECRET_KEY
 python3 -c "import secrets; print(secrets.token_urlsafe(32))" # generate a SECRET_KEY and paste it in .env
-
-DB IMPORT :e
-psql emploi_db  < db.sql
-
 # run the backend server
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
