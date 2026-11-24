@@ -34,10 +34,8 @@ bash scripts/install_model_pkg.sh        # installs Model/timetablegen.whl (torc
 cp .env.example .env                     # set DATABASE_URL + SECRET_KEY
 python3 -c "import secrets; print(secrets.token_urlsafe(32))" # generate a SECRET_KEY and paste it in .env
 
-DB IMPORT :
-createdb -U user emploi_db
-# 2. Restore
-psql -U user -d emploi_db  < db.sql
+DB IMPORT :e
+psql emploi_db  < db.sql
 
 # run the backend server
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
