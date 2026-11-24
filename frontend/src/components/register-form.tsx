@@ -89,7 +89,7 @@ export function RegisterForm({
                 <Input
                   id="first_name"
                   type="text"
-                  placeholder="Anass"
+                  placeholder="John"
                   {...register("first_name")}
                 />
                 {errors.first_name && (
@@ -104,7 +104,7 @@ export function RegisterForm({
                 <Input
                   id="last_name"
                   type="text"
-                  placeholder="Kaoukabi"
+                  placeholder="3ixTester"
                   {...register("last_name")}
                 />
                 {errors.last_name && (

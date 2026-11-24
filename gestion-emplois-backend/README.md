@@ -1,4 +1,4 @@
-# Backend   Gestion des emplois du temps 
+# Backend 
 
 API FastAPI qui gère les comptes et les ressources pédagogiques, puis génère les emplois du
 temps avec le package **`timetablegen`** (modèle d'apprentissage par renforcement entraîné +
@@ -40,11 +40,6 @@ pip install -r requirements.txt  # ola : uv pip install --python .venv/bin/pytho
 bash scripts/inst.sh
 cp .env.example .env
 ```
-
-> `scripts/install_model_pkg.sh` copie `Model/timetablegen.whl` vers un nom de fichier versionné
-> (exigé par pip) dans un dossier temporaire puis l'installe. Le dossier `Model` n'est jamais modifié.
-> Pour économiser du disque, installez d'abord torch CPU :
-> `pip install torch --index-url https://download.pytorch.org/whl/cpu`.
 
 ## Base de données
 

@@ -1,4 +1,4 @@
-# Frontend   Gestion des emplois du temps
+# Frontend
 
 Interface web React/TypeScript pour l'authentification, la gestion des ressources pédagogiques
 au format du modèle RL, la génération d'emplois du temps via le package `timetablegen`, leur

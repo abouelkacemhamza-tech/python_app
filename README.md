@@ -9,25 +9,10 @@ frontend/                  React 19 + Vite + Tailwind (port 3000)
 gestion-emplois-backend/   FastAPI + PostgreSQL + Alembic (port 8000)
 Model/                     timetablegen wheel + documentation (read-only)
 ```
-
-## How it fits together
-
-- The backend stores **accounts** in a main PostgreSQL database (`emploi_db`).
-- Each user gets **their own database** (`emploi_u<id>`) created at registration with the
-  **exact schema the model was trained on** (`major`, `cohort`, `tp_group`, `teacher`, `room`,
-  `room_type`, `module`, `module_teacher` + output tables `activity`, `timetable_run`,
-  `placement`, `placement_slot`). The package reads all rows of its tables, so per-user
-  databases keep everyone's data isolated.
-- Generation calls `timetablegen.generate(...)`   modes: `best` (RL + greedy, keeps the better
-  valid timetable), `rl`, `greedy`. Results are saved by the package itself; the backend reads
-  them back for display and PDF export.
-- The RL model is loaded **lazily on the first RL generation**, so the API starts immediately.
-  Set `PRELOAD_MODEL=true` to warm it up at startup instead.
-- The week is **Monday–Friday**, slots **08:00–10:00 / 10:00–12:00 / 14:00–16:00 / 16:00–18:00**;
-  4h blocks span two consecutive slots (start S1 or S3). Modules are 2h (COURSE/TD/TP),
-  4h (COURSE_TD) or 6h (COURSE_TD + TP per group).
-- Only real, user-entered data is used: there is no demo/sample dataset in the app.
-
+> 3ndakom tnsaw setup dyal bd postgres , installation dyal requirements backend et model pkg installation
+> env file hta hwa hto fih les vars 
+> postgres database name must be : `emploi_db`
+> DB Tables will be auto created mn b3d t9dro tdiro inscrition w t3mlo generate dyal timetable
 ## Quickstart
 
 ### 1. PostgreSQL
@@ -38,9 +23,6 @@ Needs a running PostgreSQL and a role with `CREATEDB` (per-user databases):
 CREATE ROLE emploi LOGIN PASSWORD 'change-me' CREATEDB;
 CREATE DATABASE emploi_db OWNER emploi;
 ```
-
-(Any local PostgreSQL works   system service, or a user-owned cluster:
-`initdb -D ~/pgdata/emploi -U postgres` then `pg_ctl -D ~/pgdata/emploi start`.)
 
 ### 2. Backend
 
